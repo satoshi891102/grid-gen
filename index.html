@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSS Grid Generator</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--surface:#1a1d27;--surface2:#242836;--border:#2e3348;
+  --text:#e4e4e7;--text2:#a1a1aa;--accent:#6366f1;--accent2:#818cf8;
+  --green:#22c55e;--red:#ef4444;--orange:#f59e0b;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+button{cursor:pointer;font-family:inherit;border:none;background:none;color:inherit}
+input,select{font-family:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:13px}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+input[type=number]{width:60px;text-align:center}
+input[type=range]{-webkit-appearance:none;background:var(--surface2);height:6px;border-radius:3px;border:none;padding:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer}
+
+.header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--surface)}
+.header h1{font-size:18px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .links{display:flex;gap:8px}
+
+.layout{display:flex;height:calc(100vh - 49px)}
+.sidebar{width:280px;min-width:280px;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:16px}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+.section{margin-bottom:20px}
+.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:10px;font-weight:600}
+.control-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.control-row label{font-size:13px;color:var(--text2)}
+
+.btn{padding:7px 14px;border-radius:6px;font-size:13px;font-weight:500;transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-outline{border:1px solid var(--border);color:var(--text2)}.btn-outline:hover{border-color:var(--accent);color:var(--text)}
+.btn-group{display:flex;gap:4px;flex-wrap:wrap}
+
+.preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.preset-btn{padding:8px;border-radius:6px;font-size:12px;background:var(--surface2);border:1px solid var(--border);text-align:center;transition:all .15s}
+.preset-btn:hover{border-color:var(--accent);background:var(--accent);color:#fff}
+
+.canvas-wrapper{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:var(--bg)}
+.canvas-container{transition:width .3s}
+.grid-canvas{display:grid;background:var(--surface);border:2px solid var(--border);border-radius:8px;overflow:hidden;position:relative;width:100%;min-height:400px}
+.grid-cell{border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s;min-height:60px;position:relative;user-select:none}
+.grid-cell:hover{background:rgba(99,102,241,.1)}
+.grid-cell.selecting{background:rgba(99,102,241,.2)!important}
+.grid-cell.selected{background:rgba(99,102,241,.15)!important;border-color:var(--accent)!important}
+
+.area-cell{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;border-radius:4px;color:#fff;position:relative;min-height:60px}
+.area-cell .remove-area{position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font-size:11px;display:none;align-items:center;justify-content:center;line-height:1}
+.area-cell:hover .remove-area{display:flex}
+
+.toolbar{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--surface);flex-wrap:wrap}
+.responsive-btns{display:flex;gap:2px;background:var(--surface2);border-radius:6px;padding:2px}
+.responsive-btns button{padding:5px 12px;border-radius:4px;font-size:12px;color:var(--text2)}
+.responsive-btns button.active{background:var(--accent);color:#fff}
+
+.output-panel{height:250px;min-height:100px;border-top:1px solid var(--border);display:flex;background:var(--surface)}
+.output-tab-bar{display:flex;gap:0;border-bottom:1px solid var(--border)}
+.output-tab{padding:8px 16px;font-size:12px;color:var(--text2);border-bottom:2px solid transparent;cursor:pointer}
+.output-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.output-section{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.output-section pre{flex:1;overflow:auto;padding:12px;font-size:12px;line-height:1.6;font-family:'SF Mono',Consolas,monospace;white-space:pre;margin:0;color:var(--text2)}
+.output-header{display:flex;align-items:center;justify-content:space-between;padding:4px 12px}
+.copy-btn{font-size:11px;color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}.copy-btn:hover{background:var(--surface2)}
+.copy-btn.copied{color:var(--green)}
+
+.preview-panel{flex:1;border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.preview-content{flex:1;padding:12px;overflow:auto}
+.preview-grid{width:100%;min-height:200px}
+.preview-area{border-radius:6px;padding:12px;font-size:12px;font-weight:600;color:#fff;display:flex;align-items:center;justify-content:center}
+
+.name-input{position:fixed;background:var(--surface);border:2px solid var(--accent);border-radius:8px;padding:12px;z-index:1000;box-shadow:0 8px 32px rgba(0,0,0,.5);display:none;flex-direction:column;gap:8px}
+.name-input input{width:180px;padding:8px;font-size:14px}
+.name-input .suggestions{display:flex;gap:4px;flex-wrap:wrap}
+.name-input .suggestions button{padding:3px 8px;border-radius:4px;font-size:11px;background:var(--surface2);border:1px solid var(--border)}
+.name-input .suggestions button:hover{border-color:var(--accent)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:999;display:none}
+
+.toast{position:fixed;bottom:20px;right:20px;background:var(--green);color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;transform:translateY(80px);opacity:0;transition:all .3s;z-index:2000}
+.toast.show{transform:translateY(0);opacity:1}
+
+.area-colors-legend{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);padding:2px 6px;background:var(--surface2);border-radius:4px}
+.legend-dot{width:10px;height:10px;border-radius:2px}
+
+@media(max-width:768px){
+  .layout{flex-direction:column;height:auto}
+  .sidebar{width:100%;min-width:0;max-height:40vh;border-right:none;border-bottom:1px solid var(--border)}
+  .output-panel{height:200px;flex-direction:column}
+  .preview-panel{border-left:none;border-top:1px solid var(--border)}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚡ CSS Grid Generator</h1>
+  <div class="links">
+    <a href="https://github.com/satoshi891102/grid-gen" target="_blank" class="btn btn-outline btn-sm">GitHub</a>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="section">
+      <div class="section-title">Grid Settings</div>
+      <div class="control-row"><label>Columns</label><input type="number" id="cols" value="3" min="1" max="12"></div>
+      <div class="control-row"><label>Rows</label><input type="number" id="rows" value="3" min="1" max="12"></div>
+      <div class="control-row"><label>Gap</label><div style="display:flex;align-items:center;gap:8px"><input type="range" id="gap" min="0" max="40" value="8"><span id="gapVal" style="font-size:12px;color:var(--text2);min-width:30px">8px</span></div></div>
+      <div class="control-row"><label>Col Sizes</label><input type="text" id="colSizes" value="1fr 1fr 1fr" style="width:130px;font-size:12px"></div>
+      <div class="control-row"><label>Row Sizes</label><input type="text" id="rowSizes" value="1fr 1fr 1fr" style="width:130px;font-size:12px"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Presets</div>
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="loadPreset('holy-grail')">Holy Grail</button>
+        <button class="preset-btn" onclick="loadPreset('dashboard')">Dashboard</button>
+        <button class="preset-btn" onclick="loadPreset('blog')">Blog</button>
+        <button class="preset-btn" onclick="loadPreset('portfolio')">Portfolio</button>
+        <button class="preset-btn" onclick="loadPreset('landing')">Landing Page</button>
+        <button class="preset-btn" onclick="clearAreas()">Clear All</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Areas</div>
+      <div id="areasLegend" class="area-colors-legend"></div>
+      <p style="font-size:11px;color:var(--text2);margin-top:8px">Click &amp; drag on the grid to define areas. Click an area to remove it.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Instructions</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.6">
+        <p>1. Set rows, columns, and gap</p>
+        <p>2. Drag on grid to select cells</p>
+        <p>3. Name your area</p>
+        <p>4. Copy generated CSS/HTML</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="toolbar">
+      <span style="font-size:12px;color:var(--text2)">Preview:</span>
+      <div class="responsive-btns">
+        <button class="active" onclick="setWidth('100%',this)">Desktop</button>
+        <button onclick="setWidth('768px',this)">Tablet</button>
+        <button onclick="setWidth('375px',this)">Mobile</button>
+      </div>
+      <div style="flex:1"></div>
+      <button class="btn btn-primary btn-sm" onclick="showTab('css')">CSS</button>
+      <button class="btn btn-outline btn-sm" onclick="showTab('html')">HTML</button>
+      <button class="btn btn-outline btn-sm" onclick="showTab('preview')">Preview</button>
+    </div>
+
+    <div class="canvas-wrapper">
+      <div class="canvas-container" id="canvasContainer" style="width:100%;max-width:900px">
+        <div class="grid-canvas" id="gridCanvas"></div>
+      </div>
+    </div>
+
+    <div class="output-panel">
+      <div class="output-section" id="outputCSS">
+        <div class="output-header">
+          <div class="output-tab-bar">
+            <div class="output-tab active" onclick="showTab('css')">CSS</div>
+            <div class="output-tab" onclick="showTab('html')">HTML</div>
+            <div class="output-tab" onclick="showTab('preview')">Preview</div>
+          </div>
+          <button class="copy-btn" onclick="copyCode('css')">Copy CSS</button>
+        </div>
+        <pre id="cssOutput"></pre>
+      </div>
+      <div class="output-section" id="outputHTML" style="display:none">
+        <div class="output-header">
+          <div class="output-tab-bar">
+            <div class="output-tab" onclick="showTab('css')">CSS</div>
+            <div class="output-tab active" onclick="showTab('html')">HTML</div>
+            <div class="output-tab" onclick="showTab('preview')">Preview</div>
+          </div>
+          <button class="copy-btn" onclick="copyCode('html')">Copy HTML</button>
+        </div>
+        <pre id="htmlOutput"></pre>
+      </div>
+      <div class="preview-panel" id="outputPreview" style="display:none">
+        <div class="output-header">
+          <div class="output-tab-bar">
+            <div class="output-tab" onclick="showTab('css')">CSS</div>
+            <div class="output-tab" onclick="showTab('html')">HTML</div>
+            <div class="output-tab active" onclick="showTab('preview')">Preview</div>
+          </div>
+        </div>
+        <div class="preview-content"><div id="previewGrid" class="preview-grid"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeNameInput()"></div>
+<div class="name-input" id="nameInput">
+  <div style="font-size:13px;font-weight:600">Name this area</div>
+  <input type="text" id="areaNameField" placeholder="e.g. header" onkeydown="if(event.key==='Enter')confirmArea()">
+  <div class="suggestions" id="suggestions"></div>
+  <button class="btn btn-primary btn-sm" onclick="confirmArea()" style="align-self:flex-end">Create</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const COLORS=['#6366f1','#ec4899','#f59e0b','#22c55e','#06b6d4','#8b5cf6','#ef4444','#14b8a6','#f97316','#64748b','#a855f7','#0ea5e9'];
+const NAMES=['header','nav','sidebar','main','content','footer','hero','aside','banner','widget','article','gallery'];
+
+let state={cols:3,rows:3,gap:8,colSizes:'1fr 1fr 1fr',rowSizes:'1fr 1fr 1fr',areas:[]};
+let selecting=false,startCell=null,endCell=null,colorIdx=0;
+
+function el(id){return document.getElementById(id)}
+
+function init(){
+  ['cols','rows'].forEach(id=>{
+    el(id).addEventListener('input',e=>{
+      state[id]=Math.max(1,Math.min(12,+e.target.value));
+      syncSizes();render();
+    });
+  });
+  el('gap').addEventListener('input',e=>{state.gap=+e.target.value;el('gapVal').textContent=e.target.value+'px';render()});
+  el('colSizes').addEventListener('input',e=>{state.colSizes=e.target.value;render()});
+  el('rowSizes').addEventListener('input',e=>{state.rowSizes=e.target.value;render()});
+  render();
+}
+
+function syncSizes(){
+  state.colSizes=Array(state.cols).fill('1fr').join(' ');
+  state.rowSizes=Array(state.rows).fill('1fr').join(' ');
+  el('colSizes').value=state.colSizes;
+  el('rowSizes').value=state.rowSizes;
+  // Remove areas that are out of bounds
+  state.areas=state.areas.filter(a=>a.colStart<=state.cols&&a.rowStart<=state.rows&&a.colEnd<=state.cols+1&&a.rowEnd<=state.rows+1);
+}
+
+function render(){
+  renderGrid();generateCode();renderLegend();renderPreview();
+}
+
+function renderGrid(){
+  const canvas=el('gridCanvas');
+  canvas.style.gridTemplateColumns=state.colSizes;
+  canvas.style.gridTemplateRows=state.rowSizes;
+  canvas.style.gap=state.gap+'px';
+  canvas.innerHTML='';
+
+  // Build occupied map
+  const occupied={};
+  state.areas.forEach(a=>{
+    for(let r=a.rowStart;r<a.rowEnd;r++)
+      for(let c=a.colStart;c<a.colEnd;c++)
+        occupied[r+','+c]=a;
+  });
+
+  // Render area cells
+  state.areas.forEach(a=>{
+    const div=document.createElement('div');
+    div.className='area-cell';
+    div.style.gridColumn=a.colStart+'/'+a.colEnd;
+    div.style.gridRow=a.rowStart+'/'+a.rowEnd;
+    div.style.background=a.color;
+    div.innerHTML=a.name+'<button class="remove-area" onclick="removeArea(\''+a.name+'\')">&times;</button>';
+    canvas.appendChild(div);
+  });
+
+  // Render empty cells
+  for(let r=1;r<=state.rows;r++){
+    for(let c=1;c<=state.cols;c++){
+      if(occupied[r+','+c])continue;
+      const div=document.createElement('div');
+      div.className='grid-cell';
+      div.style.gridColumn=c;
+      div.style.gridRow=r;
+      div.dataset.row=r;div.dataset.col=c;
+      div.textContent=r+','+c;
+      div.addEventListener('mousedown',onCellDown);
+      div.addEventListener('mouseenter',onCellEnter);
+      div.addEventListener('touchstart',onTouchStart,{passive:false});
+      div.addEventListener('touchmove',onTouchMove,{passive:false});
+      canvas.appendChild(div);
+    }
+  }
+  document.addEventListener('mouseup',onCellUp);
+  document.addEventListener('touchend',onCellUp);
+}
+
+function onCellDown(e){
+  e.preventDefault();
+  selecting=true;
+  startCell={r:+e.target.dataset.row,c:+e.target.dataset.col};
+  endCell={...startCell};
+  highlightSelection();
+}
+function onCellEnter(e){
+  if(!selecting)return;
+  endCell={r:+e.target.dataset.row,c:+e.target.dataset.col};
+  highlightSelection();
+}
+function onTouchStart(e){
+  e.preventDefault();
+  const t=e.touches[0],el=document.elementFromPoint(t.clientX,t.clientY);
+  if(el&&el.dataset.row){selecting=true;startCell={r:+el.dataset.row,c:+el.dataset.col};endCell={...startCell};highlightSelection()}
+}
+function onTouchMove(e){
+  e.preventDefault();
+  if(!selecting)return;
+  const t=e.touches[0],el=document.elementFromPoint(t.clientX,t.clientY);
+  if(el&&el.dataset.row){endCell={r:+el.dataset.row,c:+el.dataset.col};highlightSelection()}
+}
+function onCellUp(){
+  if(!selecting)return;
+  selecting=false;
+  if(startCell&&endCell)showNamePopup();
+}
+
+function highlightSelection(){
+  if(!startCell||!endCell)return;
+  const r1=Math.min(startCell.r,endCell.r),r2=Math.max(startCell.r,endCell.r);
+  const c1=Math.min(startCell.c,endCell.c),c2=Math.max(startCell.c,endCell.c);
+  document.querySelectorAll('.grid-cell').forEach(cell=>{
+    const r=+cell.dataset.row,c=+cell.dataset.col;
+    cell.classList.toggle('selecting',r>=r1&&r<=r2&&c>=c1&&c<=c2);
+  });
+}
+
+function showNamePopup(){
+  const r1=Math.min(startCell.r,endCell.r),r2=Math.max(startCell.r,endCell.r);
+  const c1=Math.min(startCell.c,endCell.c),c2=Math.max(startCell.c,endCell.c);
+  // Check overlap
+  const overlaps=state.areas.some(a=>{
+    return !(a.colStart>c2||a.colEnd<=c1||a.rowStart>r2||a.rowEnd<=r1);
+  });
+  if(overlaps){selecting=false;startCell=null;render();return}
+
+  const popup=el('nameInput');
+  const used=state.areas.map(a=>a.name);
+  const avail=NAMES.filter(n=>!used.includes(n));
+  el('suggestions').innerHTML=avail.slice(0,6).map(n=>'<button onclick="el(\'areaNameField\').value=\''+n+'\';confirmArea()">'+n+'</button>').join('');
+  el('areaNameField').value=avail[0]||'area'+(state.areas.length+1);
+
+  popup.style.display='flex';
+  popup.style.top='50%';popup.style.left='50%';popup.style.transform='translate(-50%,-50%)';
+  el('overlay').style.display='block';
+  setTimeout(()=>el('areaNameField').select(),50);
+}
+
+function confirmArea(){
+  const name=el('areaNameField').value.trim().replace(/[^a-zA-Z0-9_-]/g,'');
+  if(!name)return;
+  if(state.areas.some(a=>a.name===name)){toast('Name already used');return}
+  const r1=Math.min(startCell.r,endCell.r),r2=Math.max(startCell.r,endCell.r);
+  const c1=Math.min(startCell.c,endCell.c),c2=Math.max(startCell.c,endCell.c);
+  state.areas.push({name,rowStart:r1,rowEnd:r2+1,colStart:c1,colEnd:c2+1,color:COLORS[colorIdx%COLORS.length]});
+  colorIdx++;
+  closeNameInput();render();
+}
+
+function closeNameInput(){
+  el('nameInput').style.display='none';el('overlay').style.display='none';
+  startCell=null;endCell=null;
+  document.querySelectorAll('.grid-cell').forEach(c=>c.classList.remove('selecting'));
+}
+
+function removeArea(name){
+  state.areas=state.areas.filter(a=>a.name!==name);render();
+}
+function clearAreas(){state.areas=[];colorIdx=0;render()}
+
+function buildAreasString(){
+  if(!state.areas.length)return null;
+  const grid=[];
+  for(let r=1;r<=state.rows;r++){
+    const row=[];
+    for(let c=1;c<=state.cols;c++){
+      const area=state.areas.find(a=>r>=a.rowStart&&r<a.rowEnd&&c>=a.colStart&&c<a.colEnd);
+      row.push(area?area.name:'.');
+    }
+    grid.push('"'+row.join(' ')+'"');
+  }
+  return grid.join('\n    ');
+}
+
+function generateCode(){
+  const areas=buildAreasString();
+  let css=`.grid-container {\n  display: grid;\n  grid-template-columns: ${state.colSizes};\n  grid-template-rows: ${state.rowSizes};\n  gap: ${state.gap}px;`;
+  if(areas)css+=`\n  grid-template-areas:\n    ${areas};`;
+  css+='\n}';
+  state.areas.forEach(a=>{css+=`\n\n.${a.name} {\n  grid-area: ${a.name};\n}`});
+  el('cssOutput').textContent=css;
+
+  let html='<div class="grid-container">';
+  if(state.areas.length){
+    state.areas.forEach(a=>{html+=`\n  <div class="${a.name}">${a.name}</div>`});
+  }else{
+    for(let i=0;i<state.rows*state.cols;i++)html+=`\n  <div>Item ${i+1}</div>`;
+  }
+  html+='\n</div>';
+  el('htmlOutput').textContent=html;
+}
+
+function renderLegend(){
+  el('areasLegend').innerHTML=state.areas.map(a=>`<div class="legend-item"><div class="legend-dot" style="background:${a.color}"></div>${a.name}</div>`).join('');
+}
+
+function renderPreview(){
+  const pg=el('previewGrid');
+  const areas=buildAreasString();
+  pg.style.display='grid';
+  pg.style.gridTemplateColumns=state.colSizes;
+  pg.style.gridTemplateRows=state.rowSizes;
+  pg.style.gap=state.gap+'px';
+  if(areas)pg.style.gridTemplateAreas=areas.replace(/\n\s*/g,' ');
+  else pg.style.gridTemplateAreas='';
+  pg.innerHTML='';
+  if(state.areas.length){
+    state.areas.forEach(a=>{
+      const d=document.createElement('div');
+      d.className='preview-area';d.style.gridArea=a.name;d.style.background=a.color;d.textContent=a.name;
+      pg.appendChild(d);
+    });
+  }else{
+    for(let i=0;i<state.rows*state.cols;i++){
+      const d=document.createElement('div');
+      d.className='preview-area';d.style.background='var(--surface2)';d.textContent='Item '+(i+1);d.style.color='var(--text2)';
+      pg.appendChild(d);
+    }
+  }
+}
+
+function showTab(tab){
+  ['CSS','HTML','Preview'].forEach(t=>{
+    const panel=el('output'+t.charAt(0).toUpperCase()+t.slice(1).toLowerCase());
+    if(!panel)return;
+    // match tab name
+    const id=t.toLowerCase();
+    if(id===tab.toLowerCase()){panel.style.display='flex'}else{panel.style.display='none'}
+  });
+  el('outputCSS').style.display=tab==='css'?'flex':'none';
+  el('outputHTML').style.display=tab==='html'?'flex':'none';
+  el('outputPreview').style.display=tab==='preview'?'flex':'none';
+}
+
+function setWidth(w,btn){
+  el('canvasContainer').style.maxWidth=w==='100%'?'900px':w;
+  document.querySelectorAll('.responsive-btns button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function copyCode(type){
+  const text=type==='css'?el('cssOutput').textContent:el('htmlOutput').textContent;
+  navigator.clipboard.writeText(text).then(()=>toast('Copied!'));
+}
+
+function toast(msg){
+  const t=el('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+const PRESETS={
+  'holy-grail':{cols:3,rows:3,colSizes:'200px 1fr 200px',rowSizes:'auto 1fr auto',areas:[
+    {name:'header',rowStart:1,rowEnd:2,colStart:1,colEnd:4,color:COLORS[0]},
+    {name:'sidebar',rowStart:2,rowEnd:3,colStart:1,colEnd:2,color:COLORS[1]},
+    {name:'main',rowStart:2,rowEnd:3,colStart:2,colEnd:3,color:COLORS[2]},
+    {name:'aside',rowStart:2,rowEnd:3,colStart:3,colEnd:4,color:COLORS[3]},
+    {name:'footer',rowStart:3,rowEnd:4,colStart:1,colEnd:4,color:COLORS[4]}
+  ]},
+  'dashboard':{cols:4,rows:3,colSizes:'250px 1fr 1fr 1fr',rowSizes:'60px 1fr 1fr',areas:[
+    {name:'nav',rowStart:1,rowEnd:2,colStart:1,colEnd:5,color:COLORS[0]},
+    {name:'sidebar',rowStart:2,rowEnd:4,colStart:1,colEnd:2,color:COLORS[1]},
+    {name:'widget1',rowStart:2,rowEnd:3,colStart:2,colEnd:3,color:COLORS[2]},
+    {name:'widget2',rowStart:2,rowEnd:3,colStart:3,colEnd:4,color:COLORS[3]},
+    {name:'widget3',rowStart:2,rowEnd:3,colStart:4,colEnd:5,color:COLORS[4]},
+    {name:'main',rowStart:3,rowEnd:4,colStart:2,colEnd:5,color:COLORS[5]}
+  ]},
+  'blog':{cols:3,rows:4,colSizes:'1fr 2fr 1fr',rowSizes:'auto 1fr 1fr auto',areas:[
+    {name:'header',rowStart:1,rowEnd:2,colStart:1,colEnd:4,color:COLORS[0]},
+    {name:'sidebar',rowStart:2,rowEnd:4,colStart:1,colEnd:2,color:COLORS[1]},
+    {name:'article',rowStart:2,rowEnd:4,colStart:2,colEnd:3,color:COLORS[2]},
+    {name:'aside',rowStart:2,rowEnd:4,colStart:3,colEnd:4,color:COLORS[3]},
+    {name:'footer',rowStart:4,rowEnd:5,colStart:1,colEnd:4,color:COLORS[4]}
+  ]},
+  'portfolio':{cols:3,rows:3,colSizes:'1fr 1fr 1fr',rowSizes:'auto 1fr 1fr',areas:[
+    {name:'header',rowStart:1,rowEnd:2,colStart:1,colEnd:4,color:COLORS[0]},
+    {name:'project1',rowStart:2,rowEnd:3,colStart:1,colEnd:2,color:COLORS[1]},
+    {name:'project2',rowStart:2,rowEnd:3,colStart:2,colEnd:3,color:COLORS[2]},
+    {name:'project3',rowStart:2,rowEnd:3,colStart:3,colEnd:4,color:COLORS[3]},
+    {name:'project4',rowStart:3,rowEnd:4,colStart:1,colEnd:2,color:COLORS[5]},
+    {name:'project5',rowStart:3,rowEnd:4,colStart:2,colEnd:4,color:COLORS[6]}
+  ]},
+  'landing':{cols:2,rows:5,colSizes:'1fr 1fr',rowSizes:'auto auto auto auto auto',areas:[
+    {name:'hero',rowStart:1,rowEnd:2,colStart:1,colEnd:3,color:COLORS[0]},
+    {name:'features',rowStart:2,rowEnd:3,colStart:1,colEnd:3,color:COLORS[2]},
+    {name:'content',rowStart:3,rowEnd:4,colStart:1,colEnd:2,color:COLORS[3]},
+    {name:'gallery',rowStart:3,rowEnd:4,colStart:2,colEnd:3,color:COLORS[4]},
+    {name:'cta',rowStart:4,rowEnd:5,colStart:1,colEnd:3,color:COLORS[5]},
+    {name:'footer',rowStart:5,rowEnd:6,colStart:1,colEnd:3,color:COLORS[6]}
+  ]}
+};
+
+function loadPreset(name){
+  const p=PRESETS[name];if(!p)return;
+  state.cols=p.cols;state.rows=p.rows;state.colSizes=p.colSizes;state.rowSizes=p.rowSizes;
+  state.areas=JSON.parse(JSON.stringify(p.areas));
+  colorIdx=state.areas.length;
+  el('cols').value=p.cols;el('rows').value=p.rows;
+  el('colSizes').value=p.colSizes;el('rowSizes').value=p.rowSizes;
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
